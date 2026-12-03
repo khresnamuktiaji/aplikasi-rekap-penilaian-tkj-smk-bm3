@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdn.jsdelivr.net; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:;" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Kalkulator Penilaian Uji Praktek TKJ — Offline Ready</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --primary-soft: #eff6ff;
+      --border: #cbd5e1;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .star-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 11.5px; color: #bfdbfe; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .container { max-width: 1180px; margin: 18px auto 48px; padding: 0 16px; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+      background: #e2e8f0; padding: 5px; border-radius: 12px;
+    }
+    .tab-btn {
+      flex: 1; min-width: 150px; border: none; background: transparent;
+      padding: 10px 14px; border-radius: 9px; font-weight: 600; font-size: 13px;
+      color: #475569; cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .badge {
+      background: var(--primary-soft); color: var(--primary);
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+
+    .card {
+      background: var(--card); border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 16px 18px; margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
+    }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+    label.field-label { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; color: var(--text); background: #fff; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus, select:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary-light); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-outline { background: #fff; border-color: var(--border); color: #334155; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 6px; }
+
+    /* Student Navigator Bar */
+    .nav-strip {
+      background: linear-gradient(to right, #eff6ff, #f8fafc);
+      border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .progress-pill {
+      background: #1e3a8a; color: #fff; font-size: 12px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px;
+    }
+
+    /* Scoring Table */
+    .cat-box {
+      border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+      background: #fff;
+    }
+    .cat-head {
+      background: #f8fafc; padding: 11px 14px; border-bottom: 1px solid #e2e8f0;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cat-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cat-badge {
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 12px;
+      padding: 3px 9px; border-radius: 6px;
+    }
+    .cat-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    table.rubric-tbl { width: 100%; border-collapse: collapse; }
+    table.rubric-tbl th {
+      background: #f1f5f9; color: #475569; font-size: 11.5px; text-transform: uppercase;
+      letter-spacing: .03em; padding: 8px 12px; text-align: left; border-bottom: 1px solid #e2e8f0;
+    }
+    table.rubric-tbl td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    table.rubric-tbl tr:last-child td { border-bottom: none; }
+
+    .score-group { display: inline-flex; gap: 6px; }
+    .score-btn {
+      width: 38px; height: 34px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+      background: #fff; font-weight: 700; font-size: 13px; color: #475569;
+      cursor: pointer; transition: all .12s;
+    }
+    .score-btn.s1.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .score-btn.s2.active { background: #d97706; border-color: #d97706; color: #fff; }
+    .score-btn.s3.active { background: #059669; border-color: #059669; color: #fff; }
+
+    /* Summary Sticky Panel */
+    .summary-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      background: #0f172a; color: #fff; border-radius: 14px; padding: 16px; margin-top: 14px;
+    }
+    .stat-box { background: rgba(255,255,255,0.06); padding: 10px 12px; border-radius: 10px; }
+    .stat-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+    .stat-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+    .status-chip {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    }
+    .chip-k { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .chip-tk { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .alert {
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .alert-warn { background: var(--warn-bg); color: #92400e; border: 1px solid #fde68a; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: 16px; max-width: 560px; width: 100%;
+      padding: 20px; box-shadow: 0 20px 35px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; transform: translateY(10px); z-index: 80;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      header, .tabs, .no-print, .nav-strip, .cat-actions, #toast { display: none !important; }
+      body { background: #fff; }
+      .card, .cat-box { box-shadow: none; border: 1px solid #94a3b8; }
+      .summary-bar { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #94a3b8; }
+      .stat-box { background: #fff; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="star-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Kalkulator Penilaian Uji Praktek TKJ</h1>
+        <p>SMK Bina Mandiri Multimedia &bull; Offline Desktop &amp; Android Ready</p>
+      </div>
+    </div>
+    <div class="header-actions no-print">
+      <button class="btn btn-soft btn-sm" onclick="openBulkModal()">📥 Bulk Upload Siswa</button>
+      <button class="btn btn-outline btn-sm" onclick="toggleEditRubric()" id="btnToggleCrud">⚙️ Ubah Rubrik (CRUD)</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Cetak Lembar</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Main Tabs -->
+  <div class="tabs no-print">
+    <button class="tab-btn active" id="tabBtn-assess" onclick="switchTab('assess')">📝 1. Lembar Penilaian</button>
+    <button class="tab-btn" id="tabBtn-recap" onclick="switchTab('recap')">📊 2. Rekap &amp; Cek Progres <span class="badge" id="recapCountBadge">0</span></button>
+    <button class="tab-btn" id="tabBtn-guide" onclick="switchTab('guide')">📘 3. Panduan Penggunaan</button>
+  </div>
+
+  <!-- TAB 1: LEMBAR PENILAIAN -->
+  <div id="tab-assess">
+
+    <!-- Quick Student Navigator (appears when roster is loaded) -->
+    <div id="rosterNavigator" class="nav-strip hidden no-print">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="progress-pill" id="rosterProgressPill">Dinilai: 0 / 0</span>
+        <select id="rosterSelect" style="width:auto; min-width:240px; font-weight:600;" onchange="selectRosterStudent(this.value)"></select>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-outline btn-sm" onclick="stepRoster(-1)">⬅️ Sebelumnya</button>
+        <button class="btn btn-outline btn-sm" onclick="stepRoster(1)">Selanjutnya ➡️</button>
+      </div>
+    </div>
+
+    <!-- Identitas Ujian & Peserta Didik -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Identitas Ujian &amp; Peserta Didik</h2>
+        <button class="btn btn-outline btn-sm no-print" onclick="toggleExamMeta()">Detail Ujian ▾</button>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label">Nama Siswa *</label>
+          <input type="text" id="studentName" placeholder="Ketik atau pilih dari daftar siswa..." oninput="renderSummary()" />
+        </div>
+        <div>
+          <label class="field-label">Kelas</label>
+          <input type="text" id="studentClass" value="XI TKJ" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">Kelompok</label>
+          <input type="text" id="studentGroup" placeholder="Contoh: Kelompok 1" oninput="renderCategories(); saveMeta();" />
+        </div>
+      </div>
+
+      <div id="examMetaExtra" class="grid-2" style="margin-top:12px; padding-top:12px; border-top:1px dashed #e2e8f0;">
+        <div>
+          <label class="field-label">Judul Ujian</label>
+          <input type="text" id="examTitle" value="UJI PRAKTEK - PENILAIAN AKHIR SEMESTER" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">Materi / Subjek Uji</label>
+          <input type="text" id="examSubject" value="Instalasi komputer, software dan jaringan internet di ruangan kantor" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">Tahun Ajaran</label>
+          <input type="text" id="academicYear" value="2026/2027" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">Tanggal Ujian</label>
+          <input type="date" id="examDate" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">Nama Penguji / Asesor</label>
+          <input type="text" id="examinerName" placeholder="Nama guru penguji" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label class="field-label">KKM / KKTP Kelulusan (0–100)</label>
+          <input type="number" id="kkmInput" value="75" min="0" max="100" oninput="saveMeta(); renderSummary();" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Weight Warning -->
+    <div id="weightAlert" class="alert alert-warn hidden">
+      <span id="weightAlertText">⚠️ Total bobot semua kategori harus 100%.</span>
+      <button class="btn btn-sm btn-outline" onclick="normalizeWeights()">Otomatis Sesuaikan 100%</button>
+    </div>
+
+    <!-- CRUD Toolbar (Visible only when Ubah Rubrik is active) -->
+    <div id="crudToolbar" class="card hidden no-print" style="background:#eff6ff; border-color:#93c5fd;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <strong style="color:#1e3a8a;">Mode Edit Rubrik (CRUD) Aktif</strong>
+          <div style="font-size:12px; color:#3b82f6;">Tambah/hapus kategori, ubah persentase bobot, atau kelola indikator penilaian.</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-primary btn-sm" onclick="addCategory()">➕ Tambah Kategori</button>
+          <button class="btn btn-outline btn-sm" onclick="exportRubricJson()">📤 Backup Rubrik (.json)</button>
+          <label class="btn btn-outline btn-sm" style="margin:0;">
+            📥 Restore Rubrik <input type="file" accept=".json" class="hidden" onchange="importRubricJson(event)" />
+          </label>
+          <button class="btn btn-danger btn-sm" onclick="resetDefaultRubric()">↺ Reset Standar TKJ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Categories & Indicators -->
+    <div id="categoriesContainer"></div>
+
+    <!-- Live Score Summary & Save Action -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Hasil Perhitungan Nilai Akhir</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;" class="no-print">
+          <button class="btn btn-outline btn-sm" onclick="resetCurrentScores()">🔄 Kosongkan Skor</button>
+          <button class="btn btn-primary" onclick="saveStudentResult(false)">💾 Simpan Nilai</button>
+          <button class="btn btn-success" onclick="saveStudentResult(true)">💾 Simpan &amp; Lanjut Berikutnya ➔</button>
+        </div>
+      </div>
+
+      <div id="breakdownChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+
+      <div class="summary-bar">
+        <div class="stat-box">
+          <div class="stat-label">Total Nilai Akhir</div>
+          <div class="stat-val" id="finalScoreDisplay">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Predikat</div>
+          <div class="stat-val" id="gradeLetterDisplay">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Status Capaian</div>
+          <div style="margin-top:6px;" id="competencyStatusDisplay"><span class="status-chip chip-tk">Belum Dinilai</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: REKAP & CEK PROGRES -->
+  <div id="tab-recap" class="hidden">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Rekap Nilai &amp; Cek Progres Siswa</h2>
+          <div style="font-size:12px; color:var(--muted);" id="recapSummaryText">Total 0 siswa tercatat.</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-soft btn-sm" onclick="openBulkModal()">📥 Upload Daftar Siswa</button>
+          <button class="btn btn-success btn-sm" onclick="exportRecapExcel()">📊 Download Rekap Excel (.xlsx)</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAllRecords()">🗑️ Hapus Semua</button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:12px;">
+        <input type="text" id="searchRecap" placeholder="🔍 Cari nama, kelas, atau kelompok..." oninput="renderRecapTable()" />
+        <select id="filterStatus" onchange="renderRecapTable()">
+          <option value="ALL">Semua Status</option>
+          <option value="K">Kompeten (K)</option>
+          <option value="TK">Tidak Kompeten (TK)</option>
+          <option value="PENDING">Belum Dinilai</option>
+        </select>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="rubric-tbl" id="recapTable">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama Siswa</th>
+              <th>Kelas</th>
+              <th>Kelompok</th>
+              <th>Nilai Akhir</th>
+              <th>Status</th>
+              <th class="no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="recapTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PANDUAN PENGGUNAAN -->
+  <div id="tab-guide" class="hidden">
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:10px;">Panduan Singkat Penggunaan Aplikasi</h2>
+      <ol style="padding-left:20px; color:#334155; display:grid; gap:8px;">
+        <li><strong>Bulk Upload Daftar Siswa (Opsional):</strong> Klik <em>Bulk Upload Siswa</em> untuk mengunduh template Excel (<code>.xlsx</code>), isi daftar nama siswa dan kelompoknya, lalu unggah kembali agar nama siswa muncul otomatis pada menu navigasi cepat.</li>
+        <li><strong>Penilaian Praktik Cepat:</strong> Klik angka skor <strong>1</strong> (Tidak sesuai), <strong>2</strong> (Sesuai sebagian), atau <strong>3</strong> (Sesuai keseluruhan). Gunakan tombol <em>Semua 3</em> pada tiap kategori untuk mengisi nilai sempurna dengan sekali klik.</li>
+        <li><strong>Kunci / Salin Nilai Kelompok:</strong> Aktifkan <em>Kunci Skor Kelompok</em> atau klik <em>Salin Skor Kelompok</em> agar nilai Kategori A otomatis terisi untuk anggota satu kelompok berikutnya.</li>
+        <li><strong>Ubah Rubrik (CRUD):</strong> Klik <em>Ubah Rubrik (CRUD)</em> di pojok kanan atas untuk menambah/mengurangi kategori, mengubah bobot persentase, atau menambah/menghapus indikator.</li>
+        <li><strong>Rumus Perhitungan Otomatis:</strong>
+          <br><code>Nilai Kategori = (Total Skor Diperoleh ÷ Skor Maksimal Kategori) × 100 × (Bobot % ÷ 100)</code>
+          <br><code>Total Nilai Akhir = Jumlah Seluruh Nilai Kategori</code> (Skala 0–100).</li>
+        <li><strong>Export &amp; Offline Mode:</strong> Seluruh data tersimpan aman secara lokal di perangkat (<code>localStorage</code>) tanpa internet dan dapat diekspor ke file Excel (<code>.xlsx</code>) kapan saja.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Bulk Upload -->
+<div class="modal-backdrop" id="bulkModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h3 class="card-title">📥 Bulk Upload Daftar Siswa (Excel / CSV)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeBulkModal()">✕</button>
+    </div>
+    <p style="font-size:13px; color:#475569; margin-top:0;">
+      Unggah file Excel (<code>.xlsx</code>, <code>.xls</code>) atau <code>.csv</code> dengan kolom: <strong>No, Nama Siswa, Kelas, Kelompok</strong>.
+    </p>
+    <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; padding:14px; margin-bottom:14px;">
+      <div style="font-weight:600; margin-bottom:6px;">1. Belum punya format Excel-nya?</div>
+      <button class="btn btn-soft btn-sm" onclick="downloadDummyExcel()">⬇️ Download Template Dummy Excel (.xlsx)</button>
+    </div>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:14px;">
+      <div style="font-weight:600; margin-bottom:6px;">2. Pilih File Daftar Siswa Anda</div>
+      <input type="file" id="bulkFileInput" accept=".xlsx,.xls,.csv" onchange="handleBulkFile(event)" />
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// Security helper to prevent XSS when rendering user/Excel text
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const STORAGE_KEY = 'tkj_rubrik_hardened_v3';
+
+const DEFAULT_RUBRIC = [
+  {
+    id: 'cat_a',
+    code: 'A',
+    name: 'Pengerjaan Kelompok',
+    weight: 60,
+    isGroup: true,
+    items: [
+      { id: 'a1', text: 'Perakitan unit komputer' },
+      { id: 'a2', text: 'Perencanaan IP VLSM' },
+      { id: 'a3', text: 'Instalasi jaringan kabel' },
+      { id: 'a4', text: 'Konfigurasi mikrotik dan akses internet' },
+      { id: 'a5', text: 'Konfigurasi hotspot captive portal' },
+      { id: 'a6', text: 'Instalasi software yang dibutuhkan' }
+    ]
+  },
+  {
+    id: 'cat_b',
+    code: 'B',
+    name: 'Kompetensi Individu',
+    weight: 30,
+    isGroup: false,
+    items: [
+      { id: 'b1', text: 'Memahami tugas dan prosedur pekerjaan yang menjadi tanggung jawabnya' },
+      { id: 'b2', text: 'Menggunakan alat dan perangkat kerja sesuai fungsinya' },
+      { id: 'b3', text: 'Melakukan pekerjaan teknis secara mandiri' },
+      { id: 'b4', text: 'Mengidentifikasi dan mengatasi permasalahan teknis' },
+      { id: 'b5', text: 'Menjelaskan hasil pekerjaan dan konfigurasi yang dilakukan' }
+    ]
+  },
+  {
+    id: 'cat_c',
+    code: 'C',
+    name: 'Sikap dan Tanggung Jawab Individu',
+    weight: 10,
+    isGroup: false,
+    items: [
+      { id: 'c1', text: 'Kerapihan seragam sesuai ketentuan sekolah' },
+      { id: 'c2', text: 'Kerapihan rambut, kebersihan kuku, dan penampilan diri' },
+      { id: 'c3', text: 'Kedisiplinan dan ketepatan waktu' },
+      { id: 'c4', text: 'Penerapan K3 dan tanggung jawab terhadap peralatan' },
+      { id: 'c5', text: 'Kerja sama, komunikasi, kesopanan, dan kesungguhan selama pengerjaan' }
+    ]
+  }
+];
+
+let state = {
+  meta: {
+    examTitle: 'UJI PRAKTEK - PENILAIAN AKHIR SEMESTER',
+    examSubject: 'Instalasi komputer, software dan jaringan internet di ruangan kantor',
+    academicYear: '2026/2027',
+    examDate: new Date().toISOString().slice(0, 10),
+    examinerName: '',
+    studentClass: 'XI TKJ',
+    studentGroup: '',
+    kkm: 75
+  },
+  rubric: JSON.parse(JSON.stringify(DEFAULT_RUBRIC)),
+  scores: {},
+  lockGroupScore: false,
+  roster: [], // { id, name, className, group }
+  activeRosterIndex: -1,
+  records: [] // { id, name, className, group, scores, finalScore, status, updatedAt }
+};
+
+let editRubricMode = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state = { ...state, ...parsed };
+        if (!Array.isArray(state.rubric) || state.rubric.length === 0) {
+          state.rubric = JSON.parse(JSON.stringify(DEFAULT_RUBRIC));
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Storage reset due to corruption:', e);
+  }
+}
+
+function persistState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('⚠️ Penyimpanan penuh, silakan export Excel terlebih dahulu.');
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function initUI() {
+  loadState();
+  document.getElementById('examTitle').value = state.meta.examTitle || '';
+  document.getElementById('examSubject').value = state.meta.examSubject || '';
+  document.getElementById('academicYear').value = state.meta.academicYear || '';
+  document.getElementById('examDate').value = state.meta.examDate || '';
+  document.getElementById('examinerName').value = state.meta.examinerName || '';
+  document.getElementById('studentClass').value = state.meta.studentClass || 'XI TKJ';
+  document.getElementById('studentGroup').value = state.meta.studentGroup || '';
+  document.getElementById('kkmInput').value = state.meta.kkm ?? 75;
+
+  renderRosterNav();
+  renderCategories();
+  renderSummary();
+  renderRecapTable();
+}
+
+function saveMeta() {
+  state.meta.examTitle = document.getElementById('examTitle').value;
+  state.meta.examSubject = document.getElementById('examSubject').value;
+  state.meta.academicYear = document.getElementById('academicYear').value;
+  state.meta.examDate = document.getElementById('examDate').value;
+  state.meta.examinerName = document.getElementById('examinerName').value;
+  state.meta.studentClass = document.getElementById('studentClass').value;
+  state.meta.studentGroup = document.getElementById('studentGroup').value;
+  state.meta.kkm = Math.max(0, Math.min(100, Number(document.getElementById('kkmInput').value) || 75));
+  persistState();
+}
+
+function switchTab(tab) {
+  ['assess', 'recap', 'guide'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('tabBtn-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'recap') renderRecapTable();
+}
+
+function toggleExamMeta() {
+  document.getElementById('examMetaExtra').classList.toggle('hidden');
+}
+
+function toggleEditRubric() {
+  editRubricMode = !editRubricMode;
+  document.getElementById('crudToolbar').classList.toggle('hidden', !editRubricMode);
+  document.getElementById('btnToggleCrud').textContent = editRubricMode ? '✅ Selesai Edit Rubrik' : '⚙️ Ubah Rubrik (CRUD)';
+  renderCategories();
+}
+
+// CRUD Categories & Indicators
+function addCategory() {
+  const nextCode = String.fromCharCode(65 + state.rubric.length);
+  state.rubric.push({
+    id: 'cat_' + Date.now(),
+    code: nextCode,
+    name: 'Kategori Baru ' + nextCode,
+    weight: 0,
+    isGroup: false,
+    items: [{ id: 'item_' + Date.now(), text: 'Indikator penilaian baru' }]
+  });
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function deleteCategory(catIdx) {
+  if (state.rubric.length <= 1) return showToast('Minimal harus ada 1 kategori penilaian.');
+  state.rubric.splice(catIdx, 1);
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function updateCategoryField(catIdx, field, val) {
+  if (field === 'weight') {
+    state.rubric[catIdx].weight = Math.max(0, Math.min(100, Number(val) || 0));
+  } else {
+    state.rubric[catIdx][field] = val;
+  }
+  persistState();
+  renderSummary();
+  checkWeights();
+}
+
+function addIndicator(catIdx) {
+  state.rubric[catIdx].items.push({
+    id: 'ind_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    text: 'Indikator baru'
+  });
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function updateIndicatorText(catIdx, itemIdx, val) {
+  state.rubric[catIdx].items[itemIdx].text = val;
+  persistState();
+}
+
+function deleteIndicator(catIdx, itemIdx) {
+  if (state.rubric[catIdx].items.length <= 1) return showToast('Minimal 1 indikator per kategori.');
+  const removed = state.rubric[catIdx].items.splice(itemIdx, 1)[0];
+  if (removed) delete state.scores[removed.id];
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function normalizeWeights() {
+  const total = state.rubric.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+  if (total <= 0) {
+    const eq = Math.floor(100 / state.rubric.length);
+    state.rubric.forEach((c, i) => c.weight = i === 0 ? 100 - eq * (state.rubric.length - 1) : eq);
+  } else {
+    let acc = 0;
+    state.rubric.forEach((c, i) => {
+      if (i === state.rubric.length - 1) c.weight = Math.max(0, 100 - acc);
+      else {
+        c.weight = Math.round((c.weight / total) * 100);
+        acc += c.weight;
+      }
+    });
+  }
+  persistState();
+  renderCategories();
+  renderSummary();
+  showToast('✅ Bobot disesuaikan menjadi 100%.');
+}
+
+function checkWeights() {
+  const total = state.rubric.reduce((s, c) => s + (Number(c.weight) || 0), 0);
+  const alertEl = document.getElementById('weightAlert');
+  if (Math.abs(total - 100) > 0.01) {
+    alertEl.classList.remove('hidden');
+    document.getElementById('weightAlertText').textContent = `⚠️ Total bobot saat ini ${total}% (seharusnya 100%).`;
+  } else {
+    alertEl.classList.add('hidden');
+  }
+}
+
+function resetDefaultRubric() {
+  if (!confirm('Kembalikan rubrik ke standar awal XI TKJ (A: 60%, B: 30%, C: 10%)?')) return;
+  state.rubric = JSON.parse(JSON.stringify(DEFAULT_RUBRIC));
+  persistState();
+  renderCategories();
+  renderSummary();
+  showToast('Rubrik dikembalikan ke standar TKJ.');
+}
+
+// Scoring Actions
+function setScore(itemId, val) {
+  state.scores[itemId] = val;
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function fillCategoryScore(catIdx, val) {
+  state.rubric[catIdx].items.forEach(it => {
+    if (val === 0) delete state.scores[it.id];
+    else state.scores[it.id] = val;
+  });
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function toggleLockGroup() {
+  state.lockGroupScore = !state.lockGroupScore;
+  persistState();
+  renderCategories();
+  showToast(state.lockGroupScore ? '🔒 Skor kelompok dikunci untuk siswa berikutnya.' : '🔓 Kunci skor kelompok dilepas.');
+}
+
+function copyGroupFromExisting() {
+  const grp = (document.getElementById('studentGroup').value || '').trim().toLowerCase();
+  if (!grp) return showToast('Isi nama kelompok terlebih dahulu.');
+  const peer = state.records.find(r => (r.group || '').trim().toLowerCase() === grp && r.scores && Object.keys(r.scores).length > 0);
+  if (!peer) return showToast('Belum ada anggota kelompok "' + grp + '" yang tersimpan.');
+  state.rubric.forEach(cat => {
+    if (cat.isGroup) {
+      cat.items.forEach(it => {
+        if (peer.scores[it.id]) state.scores[it.id] = peer.scores[it.id];
+      });
+    }
+  });
+  persistState();
+  renderCategories();
+  renderSummary();
+  showToast('✅ Skor kelompok disalin dari ' + peer.name);
+}
+
+function renderCategories() {
+  checkWeights();
+  const container = document.getElementById('categoriesContainer');
+  const currentGroup = (document.getElementById('studentGroup').value || '').trim().toLowerCase();
+  const hasGroupPeer = currentGroup && state.records.some(r => (r.group || '').trim().toLowerCase() === currentGroup);
+
+  container.innerHTML = state.rubric.map((cat, catIdx) => {
+    const maxScore = cat.items.length * 3;
+    const rawSum = cat.items.reduce((s, it) => s + (Number(state.scores[it.id]) || 0), 0);
+    const weighted = maxScore > 0 ? ((rawSum / maxScore) * 100 * (Number(cat.weight) || 0) / 100) : 0;
+
+    return `
+      <div class="cat-box">
+        <div class="cat-head">
+          <div class="cat-title-wrap">
+            <span class="cat-badge">${esc(cat.code || String.fromCharCode(65 + catIdx))}</span>
+            ${editRubricMode ? `
+              <input type="text" value="${esc(cat.name)}" style="width:230px; font-weight:700;" onchange="updateCategoryField(${catIdx}, 'name', this.value)" />
+              <label style="font-size:12px;">Bobot (%):
+                <input type="number" value="${cat.weight}" min="0" max="100" style="width:70px;" onchange="updateCategoryField(${catIdx}, 'weight', this.value)" />
+              </label>
+              <button class="btn btn-danger btn-sm" onclick="deleteCategory(${catIdx})">🗑️ Hapus</button>
+            ` : `
+              <strong style="font-size:14px;">${esc(cat.name)}</strong>
+              <span class="badge">Bobot ${cat.weight}%</span>
+              <span style="font-size:12px; color:#475569;">Skor: <b>${rawSum}/${maxScore}</b> &bull; Nilai: <b>${weighted.toFixed(2)}</b></span>
+            `}
+          </div>
+          <div class="cat-actions no-print">
+            ${cat.isGroup ? `
+              <button class="btn btn-sm ${state.lockGroupScore ? 'btn-primary' : 'btn-outline'}" onclick="toggleLockGroup()">
+                ${state.lockGroupScore ? '🔒 Kelompok Terkunci' : '🔓 Kunci Kelompok'}
+              </button>
+              ${hasGroupPeer ? `<button class="btn btn-soft btn-sm" onclick="copyGroupFromExisting()">📋 Salin Skor Kelompok</button>` : ''}
+            ` : ''}
+            <button class="btn btn-outline btn-sm" onclick="fillCategoryScore(${catIdx}, 3)">Semua 3</button>
+            <button class="btn btn-outline btn-sm" onclick="fillCategoryScore(${catIdx}, 2)">2</button>
+            <button class="btn btn-outline btn-sm" onclick="fillCategoryScore(${catIdx}, 1)">1</button>
+            <button class="btn btn-outline btn-sm" onclick="fillCategoryScore(${catIdx}, 0)">Reset</button>
+          </div>
+        </div>
+        <table class="rubric-tbl">
+          <thead>
+            <tr>
+              <th style="width:44px;">No</th>
+              <th>Aspek / Indikator Penilaian</th>
+              <th style="width:155px; text-align:center;">Skor (1–3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${cat.items.map((it, itemIdx) => {
+              const sc = Number(state.scores[it.id]) || 0;
+              return `
+                <tr>
+                  <td>${itemIdx + 1}</td>
+                  <td>
+                    ${editRubricMode ? `
+                      <div style="display:flex; gap:6px;">
+                        <input type="text" value="${esc(it.text)}" onchange="updateIndicatorText(${catIdx}, ${itemIdx}, this.value)" />
+                        <button class="btn btn-danger btn-sm" onclick="deleteIndicator(${catIdx}, ${itemIdx})">✕</button>
+                      </div>
+                    ` : esc(it.text)}
+                  </td>
+                  <td style="text-align:center;">
+                    <div class="score-group">
+                      <button type="button" class="score-btn s1 ${sc === 1 ? 'active' : ''}" onclick="setScore('${it.id}', 1)" title="1: Tidak sesuai">1</button>
+                      <button type="button" class="score-btn s2 ${sc === 2 ? 'active' : ''}" onclick="setScore('${it.id}', 2)" title="2: Sesuai sebagian">2</button>
+                      <button type="button" class="score-btn s3 ${sc === 3 ? 'active' : ''}" onclick="setScore('${it.id}', 3)" title="3: Sesuai keseluruhan">3</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+        ${editRubricMode ? `
+          <div style="padding:8px 12px; background:#f8fafc; border-top:1px solid #e2e8f0;">
+            <button class="btn btn-soft btn-sm" onclick="addIndicator(${catIdx})">➕ Tambah Indikator di ${esc(cat.name)}</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function calculateTotals() {
+  let total = 0;
+  let answeredCount = 0;
+  let totalItems = 0;
+  const parts = state.rubric.map((cat, idx) => {
+    const maxScore = cat.items.length * 3;
+    const raw = cat.items.reduce((s, it) => {
+      totalItems++;
+      const v = Number(state.scores[it.id]) || 0;
+      if (v > 0) answeredCount++;
+      return s + v;
+    }, 0);
+    const val = maxScore > 0 ? ((raw / maxScore) * 100 * (Number(cat.weight) || 0) / 100) : 0;
+    total += val;
+    return { code: cat.code || String.fromCharCode(65 + idx), name: cat.name, weight: cat.weight, val };
+  });
+  return { total, parts, answeredCount, totalItems };
+}
+
+function renderSummary() {
+  const { total, parts, answeredCount } = calculateTotals();
+  const kkm = Number(state.meta.kkm) || 75;
+
+  document.getElementById('breakdownChips').innerHTML = parts.map(p =>
+    `<span class="badge" style="font-size:12px; padding:5px 10px;">${esc(p.code)}. ${esc(p.name)} (${p.weight}%): <b>${p.val.toFixed(2)}</b></span>`
+  ).join('');
+
+  document.getElementById('finalScoreDisplay').textContent = total.toFixed(2);
+  let grade = 'D';
+  if (total >= 90) grade = 'A';
+  else if (total >= 80) grade = 'B';
+  else if (total >= kkm) grade = 'C';
+  document.getElementById('gradeLetterDisplay').textContent = answeredCount === 0 ? '-' : grade;
+
+  const statusEl = document.getElementById('competencyStatusDisplay');
+  if (answeredCount === 0) {
+    statusEl.innerHTML = `<span class="status-chip chip-tk">Belum Dinilai</span>`;
+  } else if (total >= kkm) {
+    statusEl.innerHTML = `<span class="status-chip chip-k">KOMPETEN (K)</span>`;
+  } else {
+    statusEl.innerHTML = `<span class="status-chip chip-tk">TIDAK KOMPETEN (TK)</span>`;
+  }
+}
+
+function resetCurrentScores() {
+  state.rubric.forEach(cat => {
+    if (state.lockGroupScore && cat.isGroup) return;
+    cat.items.forEach(it => delete state.scores[it.id]);
+  });
+  persistState();
+  renderCategories();
+  renderSummary();
+}
+
+function saveStudentResult(goNext) {
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) {
+    document.getElementById('studentName').focus();
+    return showToast('⚠️ Nama siswa wajib diisi sebelum menyimpan.');
+  }
+  const className = document.getElementById('studentClass').value.trim() || 'XI TKJ';
+  const group = document.getElementById('studentGroup').value.trim();
+  const { total, answeredCount } = calculateTotals();
+  if (answeredCount === 0) return showToast('⚠️ Isi minimal 1 skor penilaian terlebih dahulu.');
+
+  const kkm = Number(state.meta.kkm) || 75;
+  const status = total >= kkm ? 'K' : 'TK';
+  const existingIdx = state.records.findIndex(r => r.name.toLowerCase() === name.toLowerCase());
+
+  const rec = {
+    id: existingIdx >= 0 ? state.records[existingIdx].id : 'rec_' + Date.now(),
+    name,
+    className,
+    group,
+    scores: { ...state.scores },
+    finalScore: Number(total.toFixed(2)),
+    status,
+    updatedAt: new Date().toLocaleString('id-ID')
+  };
+
+  if (existingIdx >= 0) state.records[existingIdx] = rec;
+  else state.records.push(rec);
+
+  persistState();
+  renderRosterNav();
+  renderRecapTable();
+  showToast(`✅ Nilai ${name} (${rec.finalScore}) tersimpan!`);
+
+  if (goNext) {
+    if (state.roster.length > 0) {
+      // Find next unassessed student in roster
+      const nextIdx = state.roster.findIndex((st, idx) => idx > state.activeRosterIndex && !state.records.some(r => r.name.toLowerCase() === st.name.toLowerCase()));
+      const fallbackIdx = nextIdx >= 0 ? nextIdx : (state.activeRosterIndex + 1 < state.roster.length ? state.activeRosterIndex + 1 : -1);
+      if (fallbackIdx >= 0) {
+        selectRosterStudent(fallbackIdx);
+        return;
+      }
+    }
+    document.getElementById('studentName').value = '';
+    resetCurrentScores();
+    document.getElementById('studentName').focus();
+  }
+}
+
+// Roster & Bulk Upload Excel
+function openBulkModal() { document.getElementById('bulkModal').classList.add('open'); }
+function closeBulkModal() { document.getElementById('bulkModal').classList.remove('open'); }
+
+function downloadDummyExcel() {
+  if (typeof XLSX === 'undefined') return showToast('Library Excel belum siap.');
+  const rows = [
+    { No: 1, 'Nama Siswa': 'Ahmad Fauzi Pratama', Kelas: 'XI TKJ 1', Kelompok: 'Kelompok 1' },
+    { No: 2, 'Nama Siswa': 'Alya Putri Rahmawati', Kelas: 'XI TKJ 1', Kelompok: 'Kelompok 1' },
+    { No: 3, 'Nama Siswa': 'Bagas Saputra Wijaya', Kelas: 'XI TKJ 1', Kelompok: 'Kelompok 1' },
+    { No: 4, 'Nama Siswa': 'Citra Dewi Lestari', Kelas: 'XI TKJ 1', Kelompok: 'Kelompok 2' },
+    { No: 5, 'Nama Siswa': 'Dimas Arya Nugraha', Kelas: 'XI TKJ 1', Kelompok: 'Kelompok 2' }
+  ];
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Daftar_Siswa');
+  XLSX.writeFile(wb, 'Template_Bulk_Upload_Siswa_TKJ.xlsx');
+}
+
+function handleBulkFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === 'undefined') return showToast('Gagal memuat parser Excel.');
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+      const imported = [];
+      json.forEach((row, i) => {
+        const keys = Object.keys(row);
+        const nameKey = keys.find(k => /nama/i.test(k)) || keys[1] || keys[0];
+        const classKey = keys.find(k => /kelas/i.test(k));
+        const groupKey = keys.find(k => /kelompok|grup|group/i.test(k));
+        const rawName = String(row[nameKey] || '').trim();
+        if (rawName && !/^nama/i.test(rawName)) {
+          imported.push({
+            id: 'st_' + i + '_' + Date.now(),
+            name: rawName,
+            className: classKey ? String(row[classKey] || state.meta.studentClass).trim() : state.meta.studentClass,
+            group: groupKey ? String(row[groupKey] || '').trim() : ''
+          });
+        }
+      });
+      if (imported.length === 0) return showToast('⚠️ Tidak ada data nama siswa yang terbaca.');
+      state.roster = imported;
+      state.activeRosterIndex = 0;
+      persistState();
+      renderRosterNav();
+      selectRosterStudent(0);
+      closeBulkModal();
+      showToast(`✅ Berhasil mengimpor ${imported.length} siswa!`);
+    } catch (err) {
+      showToast('❌ Gagal membaca file Excel/CSV.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderRosterNav() {
+  const nav = document.getElementById('rosterNavigator');
+  if (!state.roster || state.roster.length === 0) {
+    nav.classList.add('hidden');
+    return;
+  }
+  nav.classList.remove('hidden');
+  const assessedCount = state.roster.filter(st => state.records.some(r => r.name.toLowerCase() === st.name.toLowerCase())).length;
+  document.getElementById('rosterProgressPill').textContent = `Dinilai: ${assessedCount} / ${state.roster.length} Siswa`;
+
+  const sel = document.getElementById('rosterSelect');
+  sel.innerHTML = state.roster.map((st, idx) => {
+    const done = state.records.some(r => r.name.toLowerCase() === st.name.toLowerCase());
+    return `<option value="${idx}" ${idx === state.activeRosterIndex ? 'selected' : ''}>${done ? '✅' : '⏳'} ${idx + 1}. ${esc(st.name)} ${st.group ? '(' + esc(st.group) + ')' : ''}</option>`;
+  }).join('');
+}
+
+function selectRosterStudent(idx) {
+  idx = Number(idx);
+  if (idx < 0 || idx >= state.roster.length) return;
+  state.activeRosterIndex = idx;
+  const st = state.roster[idx];
+  document.getElementById('studentName').value = st.name;
+  document.getElementById('studentClass').value = st.className || state.meta.studentClass;
+  document.getElementById('studentGroup').value = st.group || '';
+
+  const existing = state.records.find(r => r.name.toLowerCase() === st.name.toLowerCase());
+  if (existing && existing.scores) {
+    state.scores = { ...existing.scores };
+  } else {
+    resetCurrentScores();
+  }
+  persistState();
+  renderRosterNav();
+  renderCategories();
+  renderSummary();
+}
+
+function stepRoster(delta) {
+  if (!state.roster.length) return;
+  const next = Math.max(0, Math.min(state.roster.length - 1, state.activeRosterIndex + delta));
+  selectRosterStudent(next);
+}
+
+// Recap & Excel Export
+function renderRecapTable() {
+  const q = (document.getElementById('searchRecap')?.value || '').toLowerCase();
+  const filter = document.getElementById('filterStatus')?.value || 'ALL';
+
+  // Merge roster + records so unassessed roster students also show up
+  const merged = [];
+  const seen = new Set();
+
+  state.roster.forEach(st => {
+    const rec = state.records.find(r => r.name.toLowerCase() === st.name.toLowerCase());
+    seen.add(st.name.toLowerCase());
+    merged.push(rec || {
+      name: st.name,
+      className: st.className,
+      group: st.group,
+      finalScore: null,
+      status: 'PENDING'
+    });
+  });
+
+  state.records.forEach(rec => {
+    if (!seen.has(rec.name.toLowerCase())) merged.push(rec);
+  });
+
+  document.getElementById('recapCountBadge').textContent = state.records.length;
+  document.getElementById('recapSummaryText').textContent = `Tercatat ${state.records.length} nilai tersimpan dari total ${merged.length} daftar siswa.`;
+
+  const filtered = merged.filter(item => {
+    const matchText = `${item.name} ${item.className} ${item.group}`.toLowerCase().includes(q);
+    const matchStatus = filter === 'ALL' || item.status === filter;
+    return matchText && matchStatus;
+  });
+
+  const tbody = document.getElementById('recapTbody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">Belum ada data siswa sesuai filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((item, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td><strong>${esc(item.name)}</strong></td>
+      <td>${esc(item.className || '-')}</td>
+      <td>${esc(item.group || '-')}</td>
+      <td><strong>${item.finalScore !== null ? item.finalScore.toFixed(2) : '-'}</strong></td>
+      <td>
+        ${item.status === 'K' ? '<span class="status-chip chip-k">Kompeten (K)</span>' :
+          item.status === 'TK' ? '<span class="status-chip chip-tk">Tidak Kompeten (TK)</span>' :
+          '<span class="badge">Belum Dinilai</span>'}
+      </td>
+      <td class="no-print">
+        <button class="btn btn-soft btn-sm" onclick="editRecordByName('${esc(item.name)}')">✏️ Nilai / Edit</button>
+        ${item.finalScore !== null ? `<button class="btn btn-danger btn-sm" onclick="deleteRecordByName('${esc(item.name)}')">🗑️</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function editRecordByName(name) {
+  const rIdx = state.roster.findIndex(s => s.name === name);
+  if (rIdx >= 0) {
+    selectRosterStudent(rIdx);
+  } else {
+    const rec = state.records.find(r => r.name === name);
+    if (rec) {
+      document.getElementById('studentName').value = rec.name;
+      document.getElementById('studentClass').value = rec.className || '';
+      document.getElementById('studentGroup').value = rec.group || '';
+      state.scores = { ...(rec.scores || {}) };
+      renderCategories();
+      renderSummary();
+    }
+  }
+  switchTab('assess');
+}
+
+function deleteRecordByName(name) {
+  if (!confirm(`Hapus nilai atas nama ${name}?`)) return;
+  state.records = state.records.filter(r => r.name !== name);
+  persistState();
+  renderRosterNav();
+  renderRecapTable();
+}
+
+function clearAllRecords() {
+  if (!confirm('Hapus seluruh rekap nilai dan daftar siswa yang tersimpan?')) return;
+  state.records = [];
+  state.roster = [];
+  state.activeRosterIndex = -1;
+  persistState();
+  renderRosterNav();
+  renderRecapTable();
+  showToast('Semua data rekap dihapus.');
+}
+
+function exportRecapExcel() {
+  if (typeof XLSX === 'undefined') return showToast('Library Excel belum siap.');
+  if (state.records.length === 0) return showToast('Belum ada nilai siswa yang disimpan.');
+  const rows = state.records.map((r, i) => ({
+    No: i + 1,
+    'Nama Siswa': r.name,
+    Kelas: r.className,
+    Kelompok: r.group,
+    'Nilai Akhir': r.finalScore,
+    Status: r.status === 'K' ? 'Kompeten (K)' : 'Tidak Kompeten (TK)',
+    'Waktu Penilaian': r.updatedAt
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_TKJ');
+  XLSX.writeFile(wb, `Rekap_Nilai_Uji_Praktek_TKJ_${state.meta.examDate || 'export'}.xlsx`);
+}
+
+function exportRubricJson() {
+  const blob = new Blob([JSON.stringify({ meta: state.meta, rubric: state.rubric }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'konfigurasi_rubrik_tkj.json';
+  a.click();
+}
+
+function importRubricJson(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data.rubric)) {
+        state.rubric = data.rubric;
+        if (data.meta) state.meta = { ...state.meta, ...data.meta };
+        persistState();
+        initUI();
+        showToast('✅ Konfigurasi rubrik berhasil dipulihkan.');
+      }
+    } catch {
+      showToast('❌ File JSON tidak valid.');
+    }
+  };
+  reader.readAsText(f);
+}
+
+// Register Service Worker for offline PWA/APK support
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+initUI();
+</script>
+</body>
+</html>
